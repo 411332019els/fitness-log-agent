@@ -43,11 +43,20 @@ def safe_filename(name: str) -> str:
     return stem + ext
 
 
-def escape_formula(v: object) -> object:
-    """防護 4 用：字串開頭是 = + - @ Tab 換行時，前面加 ' 讓 Excel 當純文字。"""
-    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r", "\n"):
-        return "'" + v
-    return v
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def needs_escape(v: object) -> bool:
+    """字串開頭是 = + - @ Tab 換行時回 True。數字一律 False。"""
+    return isinstance(v, str) and v[:1] in FORMULA_PREFIXES
+
+
+def escape_formula(cell) -> None:
+    """防護 4 用：危險開頭的字串儲存格強制存成文字，並設 quotePrefix。
+    Excel 會顯示原文（例如 =1+1），但不會當公式執行；儲存格內容不多加任何字元。"""
+    if needs_escape(cell.value):
+        cell.data_type = "s"
+        cell.quotePrefix = True
 
 
 def find_previous(rows: Iterable[tuple], user_id: str) -> dict | None:
@@ -127,11 +136,12 @@ class Storage:
         row = [
             rec["ts"], str(rec["user_id"]), rec["display_name"],
             rec["weight_kg"], rec["body_fat_pct"], rec["muscle_kg"], rec["photo"],
-        ]                                                     # 預設：原樣寫入
+        ]
+        ws.append(row)                                        # 預設：原樣寫入（= 開頭會變成公式）
         # ==== 防護 4 公式跳脫 開始 ====
-        row = [escape_formula(v) for v in row]
+        for cell in ws[ws.max_row]:
+            escape_formula(cell)
         # ==== 防護 4 公式跳脫 結束 ====
-        ws.append(row)
         wb.save(self.xlsx_path)
         return prev
 
