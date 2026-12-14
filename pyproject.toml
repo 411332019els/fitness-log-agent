@@ -1,0 +1,23 @@
+[project]
+name = "fitness-log-agent"
+version = "0.1.0"
+description = "Discord bot：讀身體組成報告照片，記錄到 Excel 並回覆增減"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "discord.py>=2.4",
+    "openpyxl>=3.1",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
